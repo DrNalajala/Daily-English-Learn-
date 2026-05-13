@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Daily English Sentences</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background: #f9f9f9; }
+    h1 { color: #333; }
+    .sentence { margin: 8px 0; padding: 8px; background: #fff; border-radius: 5px; }
+    .word { font-weight: bold; color: #0066cc; }
+    button { margin: 10px 5px; padding: 8px 12px; }
+  </style>
+</head>
+<body>
+  <h1>🌟 Daily English Practice (25 Sentences)</h1>
+  <div id="words"></div>
+  <div id="sentences">Loading...</div>
+  <div>
+    <button onclick="playAll()">▶️ Play All</button>
+    <button onclick="stopSpeech()">⏸️ Stop</button>
+  </div>
+
+  <script>
+    // Fetch two new words daily
+    async function fetchWords() {
+      const res = await fetch("https://random-word-api.herokuapp.com/word?number=2");
+      return await res.json();
+    }
+
+    // Example sentence pool (expandable)
+    const sentencePool = [
+      "I usually wake up early to enjoy a quiet moment before the day begins.",
+      "Could you please tell me how to get to the nearest bus stop?",
+      "She enjoys reading novels in the evening because it helps her relax.",
+      "We decided to cook dinner together and try a new recipe we found online.",
+      "He often listens to music while working, as it keeps him focused.",
+      "The children were playing outside when it suddenly started to rain.",
+      "I have always wanted to travel abroad and explore different cultures.",
+      "They are planning a surprise party for their friend’s birthday next week.",
+      "I don’t like crowded places, so I prefer shopping early in the morning.",
+      "Would you mind helping me carry these bags upstairs?",
+      "If I finish my work early, I might join you for a walk in the park.",
+      "She can speak three languages fluently, which is very impressive.",
+      "Let’s meet at the café near the library around 5 p.m.",
+      "I was thinking about calling my grandmother to check how she is doing.",
+      "The movie we watched last night was both entertaining and thought‑provoking.",
+      "He promised to send me the documents by tomorrow afternoon.",
+      "I’m looking forward to the weekend because I need some rest.",
+      "The teacher asked the students to write an essay about their favorite hobby.",
+      "We should leave now if we want to catch the train on time.",
+      "I didn’t expect the weather to change so quickly today.",
+      "She told me that she had already completed the assignment.",
+      "It’s important to eat healthy food and exercise regularly.",
+      "I wonder whether they will agree to join us for dinner.",
+      "The shopkeeper gave me a discount because I bought several items.",
+      "I really appreciate your help with organizing the event."
+    ];
+
+    function pickDailySentences() {
+      // Shuffle and pick 25
+      let shuffled = sentencePool.sort(() => 0.5 - Math.random());
+      return shuffled.slice(0, 25);
+    }
+
+    function generateSentences(words, sentences) {
+      const today = new Date().toLocaleDateString("en-US", { 
+        weekday: "long", year: "numeric", month: "long", day: "numeric" 
+      });
+
+      document.getElementById("words").innerHTML = 
+        `<h2>${today}</h2><p>Today's vocabulary: <span class="word">${words[0]}</span> and <span class="word">${words[1]}</span></p>`;
+
+      document.getElementById("sentences").innerHTML = 
+        sentences.map(s => `<div class="sentence">${s}</div>`).join("");
+    }
+
+    // Speech synthesis
+    let utterance;
+    function playAll() {
+      stopSpeech();
+      const text = Array.from(document.querySelectorAll(".sentence"))
+                        .map(div => div.innerText).join(" ");
+      utterance = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeech() {
+      if (speechSynthesis.speaking) {
+        speechSynthesis.cancel();
+      }
+    }
+
+    async function loadDaily() {
+      const todayKey = new Date().toDateString();
+      const cached = localStorage.getItem("dailySentences");
+      const cachedDate = localStorage.getItem("dailyDate");
+      const cachedWords = localStorage.getItem("dailyWords");
+
+      if (cached && cachedDate === todayKey && cachedWords) {
+        generateSentences(JSON.parse(cachedWords), JSON.parse(cached));
+        return;
+      }
+
+      try {
+        const words = await fetchWords();
+        const sentences = pickDailySentences();
+        generateSentences(words, sentences);
+
+        localStorage.setItem("dailySentences", JSON.stringify(sentences));
+        localStorage.setItem("dailyWords", JSON.stringify(words));
+        localStorage.setItem("dailyDate", todayKey);
+      } catch (e) {
+        document.getElementById("sentences").innerText = "Could not load today's sentences.";
+      }
+    }
+
+    loadDaily();
+  </script>
+</body>
+</html>
